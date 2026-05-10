@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Cliente profesional para Gemini Deep Research API. Sube documentos, realiza investigaciones complejas y descarga informes.">
+    <title>Gemini Deep Research | Cliente Profesional</title>
+    <link rel="stylesheet" href="css/base.css">
+    <link rel="stylesheet" href="css/layout.css">
+    <link rel="stylesheet" href="css/components.css">
+    <link rel="stylesheet" href="css/themes.css">
+</head>
+<body>
+    <a href="#main-content" class="skip-link">Saltar al contenido</a>
+    
+    <header class="app-header" role="banner">
+        <h1>🧠 Gemini Deep Research</h1>
+        <div class="header-controls">
+            <button id="themeToggle" class="btn-icon" aria-label="Cambiar tema claro/oscuro">🌓</button>
+            <button id="historyBtn" class="btn-icon" aria-label="Historial de investigaciones">📋</button>
+        </div>
+    </header>
+
+    <main id="main-content" class="app-main">
+        <!-- Panel de Configuración -->
+        <section aria-labelledby="config-heading" class="card">
+            <h2 id="config-heading">⚙️ Configuración</h2>
+            <div class="config-grid">
+                <div class="form-group">
+                    <label for="apiKey">API Key</label>
+                    <div class="input-with-validation">
+                        <input type="password" id="apiKey" placeholder="AIza..." 
+                               aria-describedby="keyHelp" autocomplete="off">
+                        <span class="validation-icon" aria-hidden="true"></span>
+                    </div>
+                    <small id="keyHelp" class="help-text">Tu clave se guarda cifrada localmente. Nunca se envía a servidores externos.</small>
+                </div>
+                <div class="form-group">
+                    <label for="agentVersion">Agente</label>
+                    <select id="agentVersion">
+                        <option value="deep-research-preview-04-2026">Deep Research (rápido)</option>
+                        <option value="deep-research-max-preview-04-2026">Deep Research Max (exhaustivo)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="config-options">
+                <label class="toggle">
+                    <input type="checkbox" id="collaborativePlanning">
+                    <span class="toggle-slider"></span>
+                    Planificación colaborativa (revisar plan antes de ejecutar)
+                </label>
+                <label class="toggle">
+                    <input type="checkbox" id="visualization" checked>
+                    <span class="toggle-slider"></span>
+                    Incluir gráficos en resultados
+                </label>
+                <label class="toggle">
+                    <input type="checkbox" id="thinkingSummaries">
+                    <span class="toggle-slider"></span>
+                    Mostrar razonamiento paso a paso
+                </label>
+            </div>
+        </section>
+
+        <!-- Panel de Entrada -->
+        <section aria-labelledby="input-heading" class="card">
+            <h2 id="input-heading">📝 Consulta</h2>
+            <textarea id="researchPrompt" rows="5" 
+                      placeholder="Describe tu investigación... Ej: Analiza el mercado global de semiconductores en 2025, incluye gráficos de cuota de mercado y tabla comparativa de los 5 principales fabricantes."
+                      aria-label="Texto de investigación"></textarea>
+            
+            <div class="file-zone" 
+                 id="dropZone" 
+                 role="region" 
+                 aria-label="Zona de carga de archivos"
+                 tabindex="0">
+                <div class="file-zone-content">
+                    <span class="drop-icon" aria-hidden="true">📁</span>
+                    <p>Arrastra archivos aquí o <button type="button" class="link-btn" id="browseFilesBtn">selecciona archivos</button></p>
+                    <p class="help-text">PDF, TXT, CSV, JPG, PNG, GIF, WebP (máx. 20 MB c/u, 10 archivos)</p>
+                </div>
+                <input type="file" id="fileInput" multiple hidden 
+                       accept=".pdf,.txt,.csv,.jpg,.jpeg,.png,.gif,.webp">
+            </div>
+            <div id="fileList" class="file-chips" role="list" aria-label="Archivos adjuntos"></div>
+
+            <button id="startResearchBtn" class="btn-primary btn-lg" aria-live="polite">
+                <span class="btn-text">🔍 Iniciar Investigación</span>
+                <span class="btn-spinner hidden" aria-hidden="true"></span>
+            </button>
+            <button id="cancelResearchBtn" class="btn-danger hidden" aria-live="polite">
+                ⏹️ Cancelar investigación
+            </button>
+        </section>
+
+        <!-- Plan colaborativo (dinámico) -->
+        <section id="planPanel" class="card hidden" aria-labelledby="plan-heading">
+            <h2 id="plan-heading">📋 Plan de Investigación Propuesto</h2>
+            <div id="planContent" class="plan-content"></div>
+            <div class="plan-actions">
+                <button id="approvePlanBtn" class="btn-primary">✅ Aprobar y ejecutar</button>
+                <input type="text" id="planRefinementInput" placeholder="Refinar plan... Ej: Enfócate más en la competencia europea" aria-label="Refinamiento del plan">
+                <button id="refinePlanBtn" class="btn">🔄 Refinar</button>
+            </div>
+        </section>
+
+        <!-- Progreso y Resultados -->
+        <section id="outputPanel" class="card hidden" aria-labelledby="output-heading">
+            <h2 id="output-heading">📊 Resultados</h2>
+            <div id="statusBar" class="status-bar" role="status" aria-live="polite">
+                <span id="statusText"></span>
+                <progress id="researchProgress" value="0" max="100" aria-label="Progreso de investigación"></progress>
+            </div>
+            <div id="thoughtStream" class="thought-stream hidden" aria-label="Razonamiento del agente"></div>
+            <div id="resultContainer" class="result-container hidden">
+                <div id="resultText" class="result-text" tabindex="0"></div>
+                <div id="resultImages" class="result-images"></div>
+                <div class="result-toolbar">
+                    <button id="downloadTxtBtn" class="btn">📥 .txt</button>
+                    <button id="downloadMdBtn" class="btn">📥 .md</button>
+                    <button id="copyResultBtn" class="btn">📋 Copiar</button>
+                </div>
+            </div>
+            <div id="errorContainer" class="error-container hidden" role="alert">
+                <h3>❌ Error</h3>
+                <pre id="errorContent"></pre>
+                <button id="retryBtn" class="btn">Reintentar</button>
+            </div>
+        </section>
+    </main>
+
+    <!-- Modal de Historial -->
+    <div id="historyModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="historyModalTitle">
+        <div class="modal-content">
+            <h2 id="historyModalTitle">📋 Historial de Investigaciones</h2>
+            <div id="historyList"></div>
+            <button class="btn modal-close" aria-label="Cerrar historial">Cerrar</button>
+        </div>
+    </div>
+
+    <script type="module" src="js/main.js">
+</body>
+</html>
